@@ -50,6 +50,11 @@ import { WorktreeCardReferenceDetailsHover } from '../details/worktree-card-deta
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import { selectWorkspaceStatusesForHost } from '@/store/workspaces/status/host-workspace-status-columns'
+import { getWorkspaceStatus } from '../../../../../../shared/workspace/status/workspace-statuses'
+import { getWorkspaceStatusVisualMeta } from '../../workspace-status/presentation/workspace-status'
+import { translateWorkspaceBoardStatusLabel } from '../../workspace-status/presentation/workspace-board-status-label'
 import { cn } from '@/lib/class-names'
 import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
 import { handleShimmerAnimationStart } from '@/components/ui/shared-animation-clock'
@@ -60,6 +65,29 @@ const part = cardElement<Card>
 
 // Why: a parent hover card already shows the full title, so the title skips its own tooltip.
 const withoutTitleTooltip = (title: React.ReactElement): React.ReactElement => title
+
+function CardWorkspaceStatus({
+  worktree
+}: {
+  worktree: Card['worktree']
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const status = useAppStore((state) => {
+    const statuses = selectWorkspaceStatusesForHost(state, worktree)
+    const statusId = getWorkspaceStatus(worktree, statuses)
+    return statuses.find((definition) => definition.id === statusId)
+  })
+  if (!status) {
+    return null
+  }
+  const { icon: Icon, tone } = getWorkspaceStatusVisualMeta(status, t)
+  const label = translateWorkspaceBoardStatusLabel(status)
+  return (
+    <span role="img" aria-label={label} title={label} className="inline-flex shrink-0">
+      <Icon className={cn('size-3.5', tone)} />
+    </span>
+  )
+}
 
 function CardTitle({
   props,
@@ -222,7 +250,10 @@ function CardTitlePrSlot({
 
 export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
-    <CardTitle props={props} card={card} />
+    <>
+      <CardWorkspaceStatus worktree={card.worktree} />
+      <CardTitle props={props} card={card} />
+    </>
   )),
   TitleStatus: part([], () => <WorktreeCardTitleStatus />),
   TitlePrSlot: part(['hasHoverDetails'], (props, _children, card) => (
