@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
 import { useAppStore } from '../../store/index'
 import type { AgentCliUpdateHost } from '../../store/slices/runtime-host-updates/agent-cli-updates'
+// Load the lazy module before timed DOM assertions on cold test workers.
+import '../../components/agent-cli-update/AgentCliUpdateCard'
 import { AppNotificationCards } from './AppNotificationCards'
 
 vi.mock('../../components/star-nag/StarNagCard', () => ({
@@ -240,6 +242,7 @@ describe('AppNotificationCards AgentCliUpdateCard', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(save).toHaveBeenLastCalledWith({
       agentCliUpdateMode: 'auto',
+      agentCliAutoUpdateScope: 'connected',
       checkAgentCliUpdates: true
     })
     expect(save).toHaveBeenCalledTimes(2)
